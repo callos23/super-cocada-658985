@@ -22,6 +22,10 @@ let ovs={};
 const G=window.GALLERY||{photos:[],videos:[],music:[]};
 async function loadBuiltins(){
   try{(await sAll('meta')).forEach(m=>{if(m.k&&m.k.indexOf('ov:')===0)ovs[m.k.slice(3)]=m})}catch(e){}
+  try{
+    const saved=JSON.parse(localStorage.getItem('rish-gallery-captions')||'{}');
+    Object.assign(ovs,saved);
+  }catch(e){}
   const bp=G.photos.map((g,i)=>({id:'b'+i,builtin:true,url:g.src,caption:g.caption||'',date:g.date||'',cat:g.cat||'random',created:i-1e6}));
   bp.forEach(p=>{const o=ovs[p.id];if(o&&!o.hidden){p.caption=o.caption||'';p.date=o.date||'';p.cat=o.cat||p.cat}});
   photos=bp.filter(p=>!(ovs[p.id]&&ovs[p.id].hidden)).concat(photos);
@@ -152,12 +156,20 @@ $('#edsave').onclick=async()=>{
   const p=photos.find(x=>x.id===editId);if(!p)return;
   p.caption=$('#edcap').value;p.date=$('#eddt').value;p.cat=$('#edcat').value;
   if(edFile&&!p.builtin){p.blob=edFile;mkUrl(p)}
-  if(p.builtin)await sPut('meta',{k:'ov:'+p.id,caption:p.caption,date:p.date,cat:p.cat,hidden:false});else await dbPut({id:p.id,blob:p.blob,caption:p.caption,date:p.date,cat:p.cat,created:p.created});
+  if(p.builtin){
+    const override={k:'ov:'+p.id,caption:p.caption,date:p.date,cat:p.cat,hidden:false};
+    await sPut('meta',override);
+    try{
+      const saved=JSON.parse(localStorage.getItem('rish-gallery-captions')||'{}');
+      saved[p.id]=override;
+      localStorage.setItem('rish-gallery-captions',JSON.stringify(saved));
+    }catch(e){}
+  }else await dbPut({id:p.id,blob:p.blob,caption:p.caption,date:p.date,cat:p.cat,created:p.created});
   $('#ed').classList.remove('open');const cur=view[lbIdx]&&view[lbIdx].id;render();
   if($('#lb').classList.contains('open')){lbIdx=Math.max(0,view.findIndex(x=>x.id===cur));showLB()}};
 $('#eddel').onclick=async e=>{
   const b=e.target;if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again to delete 🥺';return}
-  const p=photos.find(x=>x.id===editId);if(p){if(p.builtin){await sPut('meta',{k:'ov:'+p.id,hidden:true})}else{URL.revokeObjectURL(p.url);await dbDel(p.id)}photos=photos.filter(x=>x!==p)}
+  const p=photos.find(x=>x.id===editId);if(p){if(p.builtin){await sPut('meta',{k:'ov:'+p.id,hidden:true});try{const saved=JSON.parse(localStorage.getItem('rish-gallery-captions')||'{}');saved[p.id]={k:'ov:'+p.id,hidden:true};localStorage.setItem('rish-gallery-captions',JSON.stringify(saved))}catch(e){}}else{URL.revokeObjectURL(p.url);await dbDel(p.id)}photos=photos.filter(x=>x!==p)}
   $('#ed').classList.remove('open');closeLB();render()};
 ['up','ed'].forEach(id=>$('#'+id).addEventListener('click',e=>{if(e.target.id===id)$('#'+id).classList.remove('open')}));
 
@@ -167,9 +179,14 @@ const sPut=(n,o)=>useMem||!db?Promise.resolve():new Promise(r=>{try{const t=db.t
 const sDel=(n,k)=>useMem||!db?Promise.resolve():new Promise(r=>{try{const t=db.transaction(n,'readwrite');t.objectStore(n).delete(k);t.oncomplete=r;t.onerror=r}catch(e){r()}});
 $('#exportBtn').onclick=async()=>{
   const overrides=(await sAll('meta')).filter(m=>typeof m.k==='string'&&m.k.startsWith('ov:'));
+  let mirror={};
+  try{mirror=JSON.parse(localStorage.getItem('rish-gallery-captions')||'{}')}catch(e){}
+  const mirrorOverrides=Object.values(mirror).filter(m=>m&&m.k);
+  const merged=[...overrides];
+  mirrorOverrides.forEach(m=>{if(!merged.some(x=>x.k===m.k))merged.push(m)});
   const message=msgData||(G.message?{k:'message',...G.message}:null);
   const message2=msgData2||(G.messages&&G.messages[1]?{k:'message2',...G.messages[1]}:null);
-  const data={version:2,overrides,message,message2};
+  const data={version:3,overrides:merged,message,message2};
   const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
   const url=URL.createObjectURL(blob);
   const link=document.createElement('a');
@@ -181,7 +198,12 @@ $('#importFile').onchange=async e=>{
   try{
     const data=JSON.parse(await file.text());
     if(!Array.isArray(data.overrides))throw new Error('Invalid caption backup');
-    for(const override of data.overrides)await sPut('meta',override);
+    const mirror={};
+    for(const override of data.overrides){
+      await sPut('meta',override);
+      if(override.k)mirror[override.k.replace(/^ov:/,'')]=override;
+    }
+    try{localStorage.setItem('rish-gallery-captions',JSON.stringify(mirror))}catch(e){}
     if(data.message&&typeof data.message==='object')await sPut('meta',{k:'message',title:data.message.title||'',text:data.message.text||'',sign:data.message.sign||''});
     if(data.message2&&typeof data.message2==='object')await sPut('meta',{k:'message2',title:data.message2.title||'',text:data.message2.text||'',sign:data.message2.sign||''});
     location.reload();
