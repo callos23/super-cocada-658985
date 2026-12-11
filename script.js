@@ -165,6 +165,25 @@ $('#eddel').onclick=async e=>{
 const sAll=n=>useMem||!db?Promise.resolve([]):new Promise(r=>{try{const q=db.transaction(n).objectStore(n).getAll();q.onsuccess=()=>r(q.result);q.onerror=()=>r([])}catch(e){r([])}});
 const sPut=(n,o)=>useMem||!db?Promise.resolve():new Promise(r=>{try{const t=db.transaction(n,'readwrite');t.objectStore(n).put(o);t.oncomplete=r;t.onerror=r}catch(e){r()}});
 const sDel=(n,k)=>useMem||!db?Promise.resolve():new Promise(r=>{try{const t=db.transaction(n,'readwrite');t.objectStore(n).delete(k);t.oncomplete=r;t.onerror=r}catch(e){r()}});
+$('#exportBtn').onclick=async()=>{
+  const overrides=(await sAll('meta')).filter(m=>typeof m.k==='string'&&m.k.startsWith('ov:'));
+  const data={version:1,overrides};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement('a');
+  link.href=url;link.download='gallery-captions.json';link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+$('#importFile').onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;
+  try{
+    const data=JSON.parse(await file.text());
+    if(!Array.isArray(data.overrides))throw new Error('Invalid caption backup');
+    for(const override of data.overrides)await sPut('meta',override);
+    location.reload();
+  }catch(error){alert('Could not import this caption backup.')}
+  e.target.value='';
+};
 function videoAll(){return useMem||!db?Promise.resolve(videos.slice()):new Promise((resolve,reject)=>{let q;try{q=db.transaction('videos').objectStore('videos').getAll()}catch(e){reject(e);return}q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error||new Error('Could not load videos'))})}
 function videoPut(video){return useMem||!db?Promise.resolve():new Promise((resolve,reject)=>{let t;try{t=db.transaction('videos','readwrite');t.objectStore('videos').put(video)}catch(e){reject(e);return}t.oncomplete=resolve;t.onerror=()=>reject(t.error||new Error('Could not save video'))})}
 function videoDel(id){return useMem||!db?Promise.resolve():new Promise((resolve,reject)=>{let t;try{t=db.transaction('videos','readwrite');t.objectStore('videos').delete(id)}catch(e){reject(e);return}t.oncomplete=resolve;t.onerror=()=>reject(t.error||new Error('Could not delete video'))})}
