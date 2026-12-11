@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SWEETIEE</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Caveat:wght@500;700&family=Pacifico&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="floaters" aria-hidden="true"></div>
+<div id="hearts" aria-hidden="true"></div>
+<section class="gallery" id="sweetie pictures" aria-labelledby="gt">
+  <header>
+    <span class="deco l" aria-hidden="true">🐰</span><span class="deco r" aria-hidden="true">🧸</span>
+    <h1 id="gt">SWEETIEE</h1>
+    <p class="sub">HER MOMENTS ♡ ✿ ✦</p>
+  </header>
+  <div class="gallery-menu" id="galleryMenu">
+    <button class="btn soft menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="galleryMenuContent" hidden>
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg>
+      Menu
+    </button>
+    <div class="menu-content" id="galleryMenuContent">
+      <div class="tabs" role="tablist" aria-label="Photo categories" id="tabs"></div>
+      <div class="bar">
+        <button class="btn" id="addBtn">＋ Add photos</button>
+        <a class="btn soft" href="#music">🎧 Music</a>
+        <a class="btn soft" href="#msg">💌 Message</a>
+        <button class="btn soft" id="themeBtn" title="Switch light or dark">🌙 / ☀️</button>
+      </div>
+    </div>
+  </div>
+  <div class="grid" id="grid"></div>
+
+  <section class="videos" id="videos" aria-labelledby="vt">
+    <h2 class="sec" id="vt">HER VIDEOS 🎬</h2>
+    <p class="video-note">Add your favorite little moments ♡</p>
+    <div class="bar"><button class="btn" id="addVideoBtn">＋ Add videos</button></div>
+    <div class="video-grid" id="videoGrid"></div>
+  </section>
+
+  <div class="worth">
+    <h2>HER PHOTOS</h2>
+    <div class="frame" id="frame">
+      <span class="c c1" aria-hidden="true">🐰</span><span class="c c2" aria-hidden="true">🧸</span><span class="c c3" aria-hidden="true">🌷</span><span class="c c4" aria-hidden="true">💗</span>
+      <div class="ph" id="fph"></div>
+      <span class="cap">CUTE HER ♡</span>
+    </div>
+    <div class="bar" style="margin-top:26px"><button class="btn soft" id="shuf">Pick another ♡</button></div>
+  </div>
+  <section class="music" id="music" aria-labelledby="mt">
+    <h2 class="sec" id="mt">OUR MUSIC 🎧</h2>
+    <div class="deck rv">
+      <div class="vinyl" id="vinyl" aria-hidden="true">🎵</div>
+      <div class="np" id="np">no song yet ♡</div>
+      <div class="memnote" id="memnote" aria-live="polite"></div>
+      <input type="range" id="seek" min="0" max="100" value="0" step="0.1" aria-label="Song position">
+      <div class="time"><span id="tcur">0:00</span><span id="tdur">0:00</span></div>
+      <div class="ctl"><button class="btn soft on" id="tshuf" aria-pressed="true" aria-label="Random play" title="Random play">🔀</button><button class="btn soft" id="tprev" aria-label="Previous song">⏮</button><button class="btn" id="tplay" aria-label="Play or pause">▶</button><button class="btn soft" id="tnext" aria-label="Next song">⏭</button></div>
+      <ul id="tl"></ul>
+      <label class="btn" for="mfile" style="display:inline-block">＋ Add songs</label>
+      <input id="mfile" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.flac" multiple class="hidden">
+    </div>
+  </section>
+
+  <section class="msgs" id="msg" aria-labelledby="mgt">
+    <h2 class="sec" id="mgt">A Message For You 💌</h2>
+    <button class="env rv" id="env" aria-expanded="false" aria-controls="lwrap"><span class="seal">💌</span><small id="envs">tap to open</small></button>
+    <div class="lwrap" id="lwrap"><article class="letter"><div class="lin"><h3 id="ltitle"></h3><div id="lbody"></div><div id="lsign"></div></div></article></div>
+    <div class="bar"><button class="btn soft" id="msgEdit">✎ Write / edit message</button></div>
+  </section>
+  <footer>made with love, for sweetie♡</footer>
+</section>
+
+<div class="ov" id="lb" role="dialog" aria-modal="true" aria-label="Photo viewer">
+  <button class="x" id="lbx" aria-label="Close">✕</button>
+  <button class="nav p" id="lbp" aria-label="Previous photo">‹</button>
+  <button class="nav n" id="lbn" aria-label="Next photo">›</button>
+  <div class="lbi">
+    <img id="lbimg" alt="">
+    <span class="cap" id="lbcap"></span><span class="dt" id="lbdt"></span>
+    <div class="lbtools"><button class="btn soft" id="lbh">💗 Love</button><button class="btn soft" id="lbe">✎ Edit</button></div>
+  </div>
+  <div class="cnt" id="lbc"></div>
+</div>
+
+<div class="ov" id="up"><div class="modal">
+  <h3>Add photos ♡</h3>
+  <label class="drop" for="file">🐰 Tap to choose photos<br><small>JPG, PNG or WEBP · pick as many as you like</small>
+    <input id="file" type="file" accept="image/jpeg,image/png,image/webp" multiple class="hidden"></label>
+  <label for="ucat">Put them in</label><select id="ucat" class="in-f"></select>
+  <div id="pvs"></div>
+  <div class="row"><button class="btn soft" id="ucancel">Cancel</button><button class="btn" id="usave">Add to gallery</button></div>
+</div></div>
+
+<div class="ov" id="mg"><div class="modal">
+  <h3>Write the message 💌</h3>
+  <label for="mtitle">Title</label><input id="mtitle" class="in-f" maxlength="80" placeholder="Dear Rish ♡">
+<label for="mtext">Your message (as long as you like)</label><textarea id="mtext" class="in-f" placeholder="Write from the heart…"></textarea>
+<small class="form-note">Long messages are welcome; the opened letter can scroll. ♡</small>
+  <label for="msign">Sign-off</label><input id="msign" class="in-f" maxlength="80" placeholder="Forever yours ♡">
+  <div class="row"><button class="btn soft" id="mcancel">Cancel</button><button class="btn" id="msavebtn">Save message</button></div>
+</div></div>
+
+<div class="ov" id="vup"><div class="modal">
+<h3>Add her videos 🎬</h3>
+<label class="drop" for="vfile">🎀 Tap to choose videos<br><small>Choose one or more video files from this device</small>
+  <input id="vfile" type="file" accept="video/*,.mp4,.webm,.mov,.m4v,.ogv" multiple class="hidden"></label>
+<div id="vpvs"></div>
+<p class="form-note" id="vstatus" role="status"></p>
+<div class="row"><button class="btn soft" id="vcancel">Cancel</button><button class="btn" id="vsave">Save videos</button></div>
+</div></div>
+
+<div class="ov" id="ed" style="z-index:70"><div class="modal">
+  <h3>Edit photo ✎</h3>
+  <img id="edimg" alt="" style="width:100%;max-height:220px;object-fit:cover;border-radius:16px">
+  <label for="edcap">Caption</label><input id="edcap" class="in-f" maxlength="80" placeholder="a cute caption…">
+  <label for="eddt">Date (optional)</label><input id="eddt" type="date" class="in-f">
+  <label for="edcat">Category</label><select id="edcat" class="in-f"></select>
+  <label class="drop" for="edfile" style="padding:12px">🔄 Replace this photo<input id="edfile" type="file" accept="image/jpeg,image/png,image/webp" class="hidden"></label>
+  <div class="row"><button class="btn danger" id="eddel">Delete</button><button class="btn soft" id="edcancel">Cancel</button><button class="btn" id="edsave">Save</button></div>
+</div></div>
+
+<script src="gallery-data.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
