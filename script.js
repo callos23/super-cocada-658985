@@ -82,12 +82,14 @@ $('#grid').onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.c
 
 /* featured */
 let fid=null;
+const featuredDefaultCaption=$('#fcap').textContent;
 function featured(force){
   const f=$('#frame');
   if(!photos.length){$('#fph').innerHTML='<div style="display:grid;place-items:center;height:100%;text-align:center;background:repeating-linear-gradient(135deg,var(--soft) 0 14px,var(--bg2) 14px 28px)"><div><b style="font-size:2.6rem">🐰💗🧸</b><br><small style="font-family:Caveat,cursive;font-size:1.3rem">her favorite photo will appear here</small></div></div>';fid=null;io.observe(f);return}
   let p=photos.find(x=>x.id===fid);
   if(force||!p){const pool=photos.length>1?photos.filter(x=>x.id!==fid):photos;p=pool[Math.floor(Math.random()*pool.length)];fid=p.id}
   $('#fph').innerHTML=`<img src="${p.url}" alt="${esc(p.caption)||'A picture worth keeping'}" style="width:100%;height:100%;object-fit:cover">`;
+  $('#fcap').textContent=p.caption||featuredDefaultCaption;
   io.observe(f);
 }
 $('#shuf').onclick=()=>{featured(true);burst(innerWidth/2,innerHeight/2)};
