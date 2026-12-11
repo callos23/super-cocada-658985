@@ -168,7 +168,8 @@ const sDel=(n,k)=>useMem||!db?Promise.resolve():new Promise(r=>{try{const t=db.t
 $('#exportBtn').onclick=async()=>{
   const overrides=(await sAll('meta')).filter(m=>typeof m.k==='string'&&m.k.startsWith('ov:'));
   const message=msgData||(G.message?{k:'message',...G.message}:null);
-  const data={version:1,overrides,message};
+  const message2=msgData2||(G.messages&&G.messages[1]?{k:'message2',...G.messages[1]}:null);
+  const data={version:2,overrides,message,message2};
   const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
   const url=URL.createObjectURL(blob);
   const link=document.createElement('a');
@@ -182,6 +183,7 @@ $('#importFile').onchange=async e=>{
     if(!Array.isArray(data.overrides))throw new Error('Invalid caption backup');
     for(const override of data.overrides)await sPut('meta',override);
     if(data.message&&typeof data.message==='object')await sPut('meta',{k:'message',title:data.message.title||'',text:data.message.text||'',sign:data.message.sign||''});
+    if(data.message2&&typeof data.message2==='object')await sPut('meta',{k:'message2',title:data.message2.title||'',text:data.message2.text||'',sign:data.message2.sign||''});
     location.reload();
   }catch(error){alert('Could not import this caption backup.')}
   e.target.value='';
@@ -189,7 +191,7 @@ $('#importFile').onchange=async e=>{
 function videoAll(){return useMem||!db?Promise.resolve(videos.slice()):new Promise((resolve,reject)=>{let q;try{q=db.transaction('videos').objectStore('videos').getAll()}catch(e){reject(e);return}q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error||new Error('Could not load videos'))})}
 function videoPut(video){return useMem||!db?Promise.resolve():new Promise((resolve,reject)=>{let t;try{t=db.transaction('videos','readwrite');t.objectStore('videos').put(video)}catch(e){reject(e);return}t.oncomplete=resolve;t.onerror=()=>reject(t.error||new Error('Could not save video'))})}
 function videoDel(id){return useMem||!db?Promise.resolve():new Promise((resolve,reject)=>{let t;try{t=db.transaction('videos','readwrite');t.objectStore('videos').delete(id)}catch(e){reject(e);return}t.oncomplete=resolve;t.onerror=()=>reject(t.error||new Error('Could not delete video'))})}
-const au=new Audio();let tracks=[],ti=-1,msgData=null,shuf=true,hist=[];
+const au=new Audio();let tracks=[],ti=-1,msgData=null,msgData2=null,activeMessage=1,shuf=true,hist=[];
 const mt=s=>{s=Math.floor(s||0);return (s/60|0)+':'+String(s%60).padStart(2,'0')};
 function drawTracks(){$('#tl').innerHTML=tracks.length?tracks.map((t,i)=>`<li class="${i===ti?'on':''}"><button class="tt" data-p="${i}">${i===ti&&!au.paused?'♪':'♡'} ${esc(t.name)}</button><button class="tn" data-n="${i}" aria-label="Memory note" title="Memory note">💭</button><button class="tx" data-d="${i}" aria-label="Delete song">✕</button></li>`).join(''):'<li class="mempty">🐰 no songs yet · add her favorites ♡</li>'}
 function showNote(){const t=tracks[ti];$('#memnote').textContent=t&&t.note?'💭 '+t.note:''}
@@ -221,7 +223,12 @@ $('#mfile').onchange=async e=>{
     const o={id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),blob:f,name:f.name.replace(/\.[^.]+$/,''),created:Date.now()+n++};
     await sPut('tracks',{id:o.id,blob:o.blob,name:o.name,created:o.created});o.url=URL.createObjectURL(f);tracks.push(o)}
   e.target.value='';drawTracks();if(n)burst(innerWidth/2,innerHeight/2)};
-function drawMsg(){const m=msgData||G.message||{title:'Dear Rish ♡',text:'',sign:''};$('#ltitle').textContent=m.title||'';$('#lbody').textContent=m.text||'Your long message will live here ♡\nTap “Write / edit message” and pour your heart out.';$('#lsign').textContent=m.sign||''}
+function getMessage(index){
+  if(index===2)return msgData2||(G.messages&&G.messages[1])||(G.messageTwo||{title:'Letter Two',text:'',sign:''});
+  return msgData&&msgData.k==='message'?msgData:G.message||{title:'Dear Rish ♡',text:'',sign:''};
+}
+function drawMsg(){const m=getMessage(activeMessage);$('#ltitle').textContent=m.title||'';$('#lbody').textContent=m.text||'';$('#lsign').textContent=m.sign||'';$('#envs').textContent='tap to open Letter '+(activeMessage===1?'One':'Two')}
+function selectMessage(index){activeMessage=index;setLetter(false);drawMsg();$('#letter1Btn').classList.toggle('on',index===1);$('#letter2Btn').classList.toggle('on',index===2)}
 
 /* videos */
 function isVideoFile(file){return file.type.startsWith('video/')||/\.(mp4|webm|mov|m4v|ogv)$/i.test(file.name)}
@@ -267,21 +274,33 @@ $('#videoGrid').onclick=async e=>{
 $('#vcancel').onclick=()=>{videoPending.forEach(v=>URL.revokeObjectURL(v.url));videoPending=[];$('#vup').classList.remove('open')};
 $('#vup').addEventListener('click',e=>{if(e.target.id==='vup')$('#vcancel').click()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#vcancel').click()});
-function setLetter(o){$('#lwrap').classList.toggle('open',o);$('#env').setAttribute('aria-expanded',o);$('#envs').textContent=o?'tap to close':'tap to open'}
+function setLetter(o){$('#lwrap').classList.toggle('open',o);$('#env').setAttribute('aria-expanded',o);$('#envs').textContent=o?'tap to close Letter '+(activeMessage===1?'One':'Two'):'tap to open Letter '+(activeMessage===1?'One':'Two')}
 $('#env').onclick=e=>{const o=!$('#lwrap').classList.contains('open');setLetter(o);if(o){const r=e.currentTarget.getBoundingClientRect();burst(r.left+r.width/2,r.top+20)}};
-$('#msgEdit').onclick=()=>{const m=msgData||{};$('#mtitle').value=m.title||'Dear Rish ♡';$('#mtext').value=m.text||'';$('#msign').value=m.sign||'';$('#mg').classList.add('open')};
+$('#letter1Btn').onclick=()=>selectMessage(1);
+$('#letter2Btn').onclick=()=>selectMessage(2);
+$('#msgEdit').onclick=()=>{const m=getMessage(activeMessage);$('#mtitle').value=m.title||'';$('#mtext').value=m.text||'';$('#msign').value=m.sign||'';$('#mg').classList.add('open')};
 $('#mcancel').onclick=()=>$('#mg').classList.remove('open');
 $('#mg').addEventListener('click',e=>{if(e.target.id==='mg')$('#mg').classList.remove('open')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#mg').classList.remove('open')});
-$('#msavebtn').onclick=async()=>{msgData={k:'message',title:$('#mtitle').value,text:$('#mtext').value,sign:$('#msign').value};await sPut('meta',msgData);drawMsg();$('#mg').classList.remove('open');setLetter(true)};
+$('#msavebtn').onclick=async()=>{
+ const key=activeMessage===1?'message':'message2';
+ const saved={k:key,title:$('#mtitle').value,text:$('#mtext').value,sign:$('#msign').value};
+ await sPut('meta',saved);
+ if(activeMessage===1)msgData=saved;else msgData2=saved;
+ drawMsg();$('#mg').classList.remove('open');setLetter(true)
+};
 async function initExtras(){
   document.querySelectorAll('.rv').forEach(el=>io.observe(el));
   try{tracks=(await sAll('tracks')).sort((a,b)=>a.created-b.created);tracks.forEach(t=>t.url=URL.createObjectURL(t.blob))}catch(e){tracks=[]}
   tracks=(G.music||[]).map((g,i)=>({id:'bm'+i,builtin:true,url:g.src,name:g.name||'song '+(i+1),note:(ovs['bm'+i]&&ovs['bm'+i].note!==undefined)?ovs['bm'+i].note:(g.note||''),created:i-1e6})).filter(t=>!(ovs[t.id]&&ovs[t.id].hidden)).concat(tracks);
   try{videos=(await videoAll()).sort((a,b)=>a.created-b.created);videos.forEach(v=>v.url=URL.createObjectURL(v.blob))}catch(e){videos=[];$('#videoGrid').innerHTML='<p class="video-empty" role="alert">Could not load saved videos from this browser.</p>'}
   videos=G.videos.map((g,i)=>({id:'bv'+i,builtin:true,url:g.src,caption:g.caption||'',created:i-1e6})).filter(v=>!(ovs[v.id]&&ovs[v.id].hidden)).concat(videos);
-  try{msgData=(await sAll('meta')).find(m=>m.k==='message')||null}catch(e){}
-  drawTracks();drawVideos();drawMsg()}
+  try{
+    const saved=await sAll('meta');
+    msgData=saved.find(m=>m.k==='message')||null;
+    msgData2=saved.find(m=>m.k==='message2')||null;
+  }catch(e){}
+  drawTracks();drawVideos();selectMessage(1)}
 
 /* theme */
 $('#themeBtn').onclick=()=>{const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=dark?'light':'dark'};
