@@ -167,7 +167,8 @@ const sPut=(n,o)=>useMem||!db?Promise.resolve():new Promise(r=>{try{const t=db.t
 const sDel=(n,k)=>useMem||!db?Promise.resolve():new Promise(r=>{try{const t=db.transaction(n,'readwrite');t.objectStore(n).delete(k);t.oncomplete=r;t.onerror=r}catch(e){r()}});
 $('#exportBtn').onclick=async()=>{
   const overrides=(await sAll('meta')).filter(m=>typeof m.k==='string'&&m.k.startsWith('ov:'));
-  const data={version:1,overrides};
+  const message=msgData||(G.message?{k:'message',...G.message}:null);
+  const data={version:1,overrides,message};
   const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
   const url=URL.createObjectURL(blob);
   const link=document.createElement('a');
@@ -180,6 +181,7 @@ $('#importFile').onchange=async e=>{
     const data=JSON.parse(await file.text());
     if(!Array.isArray(data.overrides))throw new Error('Invalid caption backup');
     for(const override of data.overrides)await sPut('meta',override);
+    if(data.message&&typeof data.message==='object')await sPut('meta',{k:'message',title:data.message.title||'',text:data.message.text||'',sign:data.message.sign||''});
     location.reload();
   }catch(error){alert('Could not import this caption backup.')}
   e.target.value='';
@@ -219,7 +221,7 @@ $('#mfile').onchange=async e=>{
     const o={id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),blob:f,name:f.name.replace(/\.[^.]+$/,''),created:Date.now()+n++};
     await sPut('tracks',{id:o.id,blob:o.blob,name:o.name,created:o.created});o.url=URL.createObjectURL(f);tracks.push(o)}
   e.target.value='';drawTracks();if(n)burst(innerWidth/2,innerHeight/2)};
-function drawMsg(){const m=msgData||{title:'Dear Rish ♡',text:'',sign:''};$('#ltitle').textContent=m.title||'';$('#lbody').textContent=m.text||'Your long message will live here ♡\nTap “Write / edit message” and pour your heart out.';$('#lsign').textContent=m.sign||''}
+function drawMsg(){const m=msgData||G.message||{title:'Dear Rish ♡',text:'',sign:''};$('#ltitle').textContent=m.title||'';$('#lbody').textContent=m.text||'Your long message will live here ♡\nTap “Write / edit message” and pour your heart out.';$('#lsign').textContent=m.sign||''}
 
 /* videos */
 function isVideoFile(file){return file.type.startsWith('video/')||/\.(mp4|webm|mov|m4v|ogv)$/i.test(file.name)}
